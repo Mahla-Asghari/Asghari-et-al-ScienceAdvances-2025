@@ -1,0 +1,291 @@
+---
+title: "Supplementary Figures"
+output: html_document
+date: "2025-05-18"
+---
+
+
+## Load libraries
+```{r setup, include=FALSE}
+library(Seurat)
+library(ggplot2)
+library(pathfindR)
+library(dplyr)
+```
+
+## Fig.S4A_ Pearson Correlation
+
+```{r}
+
+df4_A=read.csv('Fig.S4A.csv')
+
+ggplot(df4_A, aes(x = Spatial_log, y = Mean_Expression_log)) +
+  geom_point( size = 1,color ="#708090") +  # Customize point appearance
+  geom_smooth(method = "lm", col = "#9D6BB3",fill = "#CCCCFF",size = 2) + #linear regression
+  geom_jitter(width =0.1, height = 0, size = 2,color = "#708090",shape = 16)+
+  theme_minimal() +theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black",size = 1.2),
+    axis.ticks = element_line(color = "black")
+  )
+
+#Pearson correlation analysis
+cor.test(df4_A$Spatial_log, df4_A$Mean_Expression_log, method=c("pearson"))
+
+```
+
+## Fig.S4B_ Pearson Correlation
+
+```{r pressure, echo=FALSE}
+df4_B=read.csv('Fig.S4B.csv')
+ggplot(df4_B, aes(x = Spatial_log, y = Mean_Expression_log)) +
+  geom_point( size = 1,color ="#708090") +  # Customize point appearance
+  geom_smooth(method = "lm", col = "#9D6BB3",fill = "#CCCCFF",size = 2) + 
+  geom_jitter(width =0.1, height = 0, size = 2,color = "#708090",shape = 16)+
+  theme_minimal() +theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color = "black",size = 1.2),
+    axis.ticks = element_line(color = "black")
+  )
+#Pearson correlation analysis
+cor.test(df4_B$Spatial_log, df4_B$Mean_Expression_log, method=c("pearson"))
+
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+
+
+## Fig.S5A
+```{r}
+#Dotplot showing gene expression of THY1 and PT-S1S2 genes
+
+#load Proximal tubules from snRNAseq dataset
+pt=readRDS('PTs_snRNA_Fig3_FigS14_FigS16.RDS')
+#S1S2 genes+THY1 genes
+genes <- c('PROM1',"THY1","MT1G","ASS1","ZBTB16","FKBP5","XIST",
+           "UGT2B7","SMIM24","TMEM176A","GSTA1","IGFBP5","IFI27",
+           "IGKC","PTGDS","HTRA1","PRAP1","GPX3","APOE",
+           "PDZK1IP1","GATM" ,"ALDOB","SLC13A3","LRP2", "CUBN", "SLC13A1",
+           "SLC22A8","SLC5A2","PRODH2",
+           "SLC22A6","SLC5A12","SLC34A1","SLC22A7","MOGAT1",
+           "SLC5A11", "SLC22A24","SLC7A13","SLC5A8","ABCC3","SATB2")
+
+
+clusterlevels=c(0:13)#define levels for clusters to show them in order
+pt@meta.data$integrated_snn_res.0.5_factor=factor(pt@meta.data$integrated_snn_res.0.5,levels = clusterlevels)
+DotPlot(pt,features=genes,assay = 'RNA',group.by ="integrated_snn_res.0.5_factor",cols = "PiYG")+
+  theme(axis.text.x = element_text(angle=90,vjust=.5))
+
+```
+
+
+## Fig.S5B
+
+```{r}
+# Showing the high THY1-expressing Spots on a ST section
+s162=readRDS('V13Y22-309_XY04_21-0162.RDS')
+
+#0.5 quantile was used to subset the high THY1-expressing Spots
+quan_0.5 <- quantile(s162@assays$SCT@data["THY1", ], 0.5)
+quan_0.5_spots <- names(which(s162@assays$SCT@data["THY1", ] > quan_0.5))
+#subset dataset 
+s162_quan_0.5 <- subset(s162, cells = quan_0.5_spots)
+SpatialFeaturePlot(s162_quan_0.5, features = "THY1",crop = F)+ggtitle('quan_0.5')
+
+
+```
+
+## Fig.S6
+
+```{r}
+
+#pathway analysis of top 33 THY1 cluster upregulated genes in Proximal tubule cells using KEGG dataset
+#Load CSV file  
+output_df <- read.csv('KEGG_pathways_up_FigS6.csv')
+
+#convert NAs to empty cells. Because We did not use down regulated genes
+#and the corresponding column will have NA  after loading
+output_df[is.na(output_df)] <- ""
+
+#plot
+enrichment_chart(output_df, top_terms = NULL, plot_by_cluster = F) +
+  theme(axis.text = element_text(size = 20,color = 'black'),axis.title = element_text(size = 17),
+        legend.title = element_text(size = 17),  # Adjust the legend title size
+        legend.text = element_text(size = 17))
+
+
+
+```
+
+
+
+
+## Fig.S7
+```{r}
+#Highlighting Proximal tubules within All cells in Phenocycler data
+data=readRDS('Fig.S7')
+#rename PT clusters 
+data$PT.cluster <-ifelse(data$cl16.renamed==6|data$cl16.renamed==19|
+                           data$cl16.renamed==20|data$cl16.renamed==21|
+                           data$cl16.renamed==25|data$cl16.renamed==53|
+                           data$cl16.renamed==54,"PT","Others") 
+unique(data$PT.cluster)#"Others" "PT"
+
+
+### Fig.S7A
+ggplot(data, aes(x= umap1 ,y=umap2, colour =as.factor(PT.cluster))) +
+  geom_point(size =  0.2, stroke = 0.1, alpha = 0.7) +
+  theme_classic() +
+  scale_color_manual(values = c("#d3d3d3", "#65000B")) +
+  theme(legend.title = element_blank(),           # Remove the legend title
+        legend.key.size = unit(1, "cm"),          # Increase legend key size
+        legend.text = element_text(size = 14),    # Adjust legend text size
+        axis.title = element_text(size = 16),
+        axis.text = element_text(size = 16)# Increase x-axis label size
+  ) + guides(colour = guide_legend(override.aes = list(shape = 15, size = 5))) + # Custom legend
+  ggtitle('PT cells')  # Plot title
+
+
+
+### Fig.S7B
+
+clusters <- 0:42
+colors <- ifelse(clusters %in% c(6, 19, 20, 21, 25, 16), "#65000B", "#d3d3d3")
+names(colors) <- as.character(clusters)
+
+#LRP2
+ggplot(data, aes(x=LRP2, y=cluster, fill=as.factor(cluster))) +
+  geom_violin(scale = "width") + theme_classic() +
+  coord_flip() + scale_fill_manual(values = colors)+
+  labs(x = 'LRP2', y = "cluster")+
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+#AQP1
+ggplot(data, aes(x=AQP1, y=cluster, fill=as.factor(cluster))) +
+  geom_violin(scale = "width") + theme_classic() +
+  coord_flip() + scale_fill_manual(values = colors)+
+  labs(x = 'AQP1', y = "cluster")+
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+
+
+### Fig.S7C
+
+#subset Cluster 16 subclusters
+sub=data[data$cl16.renamed%in%c(50:58),]
+clusters_sub <- 50:58
+colors_sub <- ifelse(clusters_sub %in% c(53,54), "#65000B", "#d3d3d3")
+names(colors_sub) <- as.character(clusters_sub)
+#LRP2
+ggplot(sub, aes(x=LRP2, y=cl16.renamed, fill=as.factor(cl16.renamed))) +
+  geom_violin(scale = "width") + theme_classic() +
+  coord_flip() + scale_fill_manual(values = colors_sub)+
+  labs(x = 'LRP2', y = "cluster")+
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+#AQP1
+ggplot(sub, aes(x=AQP1, y=cl16.renamed, fill=as.factor(cl16.renamed))) +
+  geom_violin(scale = "width") + theme_classic() +
+  coord_flip() + scale_fill_manual(values = colors_sub)+
+  labs(x = 'AQP1', y = "cluster")+
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+```
+
+## Fig.S8
+```{r}
+# Fig.S8A : Reuse the code from Fig 4E
+# Fig.S8B : Reuse the code from Fig 6F
+```
+
+## Fig.S9
+```{r}
+# Fig.S9 : Reuse the code from Fig 4E,4F,4G
+```
+
+
+## Fig.S12 & Fig.S13
+```{r}
+# Reuse the code from Fig 5
+
+# Fig.S12 : performed on integrated PT dataset Starting the trajectories from LRP2 high PT cluster or THY1+ cluster
+
+# Fig.S13 : performed on unintegrated PT dataset(reference and disease),Starting the trajectories from THY1+ cluster
+
+```
+## Fig.S14
+```{r}
+#load data
+pt=readRDS('PTs_snRNA_Fig3_FigS14_FigS16.RDS')
+#define the level of Y axis
+ckd.level=rev(c("CKD-0", "CKD-1", "CKD-2", "CKD-3", "CKD-4", "CKD-5", "CKD-6", "CKD-7"))
+aki.level=rev(c("AKI-0","AKI-1","AKI-2","AKI-3",
+                "AKI-4","AKI-5","AKI-6","AKI-7","AKI-8","AKI-9",
+                "AKI-10","AKI-11"))
+ref.level=rev(c("REF-0","REF-1","REF-2","REF-3",
+                "REF-4","REF-5","REF-6","REF-7","REF-8","REF-9",
+                "REF-10"))
+
+final_level=c(ckd.level,aki.level,ref.level)
+figureGenes=c('PROM1',"THY1","MT1G","ASS1","ZBTB16","FKBP5","XIST",
+              "UGT2B7","SMIM24","TMEM176A","GSTA1","IGFBP5","IFI27",
+              "IGKC","PTGDS","HTRA1","PRAP1","SLC13A3","GPX3","APOE",
+              "PDZK1IP1","GATM" ,"ALDOB","CCNI","LRP2", "CUBN", "SLC13A1",
+              "SLC5A12","SLC22A6","PRODH2","SLC5A2","SLC22A8","SLC34A1",
+              "SLC22A7",'HIF1A','HAVCR1',"JUNB","JUND",'SPP1','VCAM1','CST3')
+
+pt@meta.data$condition_subclusters <- factor(pt@meta.data$condition_subclusters, levels = final_level)
+DotPlot(pt,features=figureGenes,assay = 'RNA',group.by ="condition_subclusters")+
+  theme(axis.text.x = element_text(angle=90,vjust=.5))
+
+
+```
+
+## Fig.S15
+```{r}
+# Reuse the code from Fig 7.
+# Performed on unintegrated snRNAseq PT dataset Starting the trajectories from THY1+ cluster
+# The starting clusters used for REF, AKI, and CKD were 3, 5, and 4, respectively.
+```
+
+
+## Fig.S16
+```{r}
+# Reuse the code from Fig 7.
+# Performed on integrated snRNAseq PT dataset Starting the trajectories from LRP2 high PT cluster (cluster 6) or THY1+ cluster(cluster 5)
+# The file for this figure is called "PTs_snRNA_Fig3_FigS14_FigS16.RDS".
+```
+
+
+## Fig.S17
+```{r}
+# Reuse the code from Figure 9 to generate the CellChat object
+
+# Fig.S17A,B,C
+
+# load interctions
+int1=read_excel('interactions.xlsx',sheet = 'bubble.plot.interactions')
+
+#PT-S1, PT-S2, THY1 and PROM1 are selected as source cells
+#The levels of source.use may vary between AKI,REF and CKD dataset
+netVisual_bubble(cellchat, sources.use =c(65,67,66,72), targets.use = targets, remove.isolate = T,thresh = 0.05,
+                 sort.by.target = F,sort.by.source = T,pairLR.use = int1)
+
+
+#Fig.S17D
+int2=read_excel('interactions.xlsx',sheet = 'collagen.interactions')
+
+#PT-S1, PT-S2, THY1 and PROM1 are selected as source cells
+#The levels of source.use may vary between AKI,REF and CKD dataset
+netVisual_chord_gene(cellchat, sources.use = c(65,66,67,72), lab.cex = 0.4,
+                     title.name ='Reference',
+                     thresh = 0.05,targets.use = targets,pairLR.use =int2,
+                     color.use = newCol)
+
+
+
+
+```
+

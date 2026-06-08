@@ -1,0 +1,14 @@
+#Human Kidney Biopsies  Phenocycler data — Plotting Code
+
+Code to reproduce figures 4(E-F-G) and 6.
+Scripts load pre-processed objects and generate plots.
+
+## Requirements
+- R 
+SingleCellExperiment / slingshot / scater / TSCAN / scran / scuttle / dplyr / slingshot / tradeSeq / ggplot2 
+
+
+
+## Data
+Download objects from: [https://zenodo.org/records/15468217]
+

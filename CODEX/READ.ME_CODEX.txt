@@ -1,0 +1,14 @@
+#Human Kidney Biopsies  CODEX data — Plotting Code
+
+Code to reproduce figures 1,2,4,5 and 8.
+Scripts load pre-processed objects and generate plots.
+
+## Requirements
+- R 
+- dplyr / pheatmap / ggplot2 /reshape2 / igraph / circlize / corrplot /RColorBrewer
+
+
+
+## Data
+Download objects from: [https://zenodo.org/records/15468171]
+

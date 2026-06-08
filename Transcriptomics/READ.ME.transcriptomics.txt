@@ -1,0 +1,15 @@
+#Human Kidney Biopsies  transcriptomics data — Plotting Code
+
+Code to reproduce figures 3 ,7 and 9.
+Scripts load pre-processed objects and generate plots.
+
+## Requirements
+- R 
+SingleCellExperiment / slingshot / scater / TSCAN / scran / scuttle / dplyr / slingshot / tradeSeq / ggplot2 
+
+
+
+## Data
+Download objects of Figures 3 and 7 from: [https://zenodo.org/records/15468217]
+Download objects of Figure 9 from [https://zenodo.org/records/15468221]
+

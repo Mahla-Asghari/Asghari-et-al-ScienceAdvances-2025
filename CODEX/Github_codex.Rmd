@@ -1,0 +1,573 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+
+#Figure 1 
+```{r}
+#Figure 1a
+
+#install packages
+install.packages("pheatmap")
+install.packages("dplyr")
+
+#Load object
+data.combined.named <- readRDS("./datasets/datacombinednamedv1")
+
+data.scaled.summary <- data.combined.named
+data.scaled.summary$cluster <- data.scaled$louvain
+#data.scaled.summary <- subset(data.scaled.summary, subset = data.combined$CSV == "22_7_combined_datav1.csv")
+data.scaled.summary <- aggregate(data.scaled.summary[,c(1:17)], list(data.scaled.summary$louvain), FUN = mean)
+data.scaled.summary <- data.scaled.summary[ ,colSums(is.na(data.scaled.summary))==0]
+
+lut <- colorRampPalette(brewer.pal(8, 'PiYG'))(50)
+ pdf(paste0("./plots/",  "All_cells", "_heatmap_", date, ".pdf", sep = ""), width = 12, height =10)
+heatmap.2(as.matrix(data.scaled.summary[,c(2:18)]), scale='column',col = lut, dendrogram = "column", Rowv = FALSE, density.info='none',cexRow=1,cexCol=1,margins=c(8,12),trace='none',srtCol=50)
+
+dev.off()
+
+#Figure 1b, 1c
+
+#install packages
+install.packages("ggplot2")
+
+#load objects
+data.subset.embedding <- readRDS("./datasets/all.data.subset.embeddingv3")
+data.combined.named <- readRDS("./datasets/datacombinednamedv1")
+
+#color plette
+mycolors = c("#556A6A", "#AA6123", "#D36321" ,"#CF6E64", "#E69F00",  "#0072B2","#72AFBA", "#22A6E3",  "#0000ff", "#9e7ef7", "#44AFD1" ,"#22A6A2" ,"#60BA5F", "#C0D64B", "#f5718f" ,"#e81248", "#6a2274",  "#C750af", "#D4D277" ,"#9C9A9B" ) 
+
+
+louvain.reorder <- c(11,10,3,7,20,5,6,12,17,8,15,13,14,19,16,1,18,2,9,4)
+louvain.dictionary <- data.subset.embedding$louvain
+louvain.dictionary <- data.frame(louvain.dictionary)
+louvain.dictionary$sorted <- louvain.reorder[as.factor(louvain.dictionary$louvain)]
+
+
+
+pdf(paste0(pdf.out.directory,"tSNE_Louvain_all_sorted_", plot_date,".pdf",sep = ""), width = 6, height = 5)
+ggplot(data.frame(test_tsne$Y), aes(x = X1, y = X2, colour = as.factor(louvain.dictionary$sorted))) + geom_point(size = 0.4, stroke = 0.1,alpha = 1) + theme_classic() + scale_color_manual(values = mycolors) + theme(legend.title=element_blank())
+dev.off()
+
+pdf(paste0(pdf.out.directory,"UMAP_Louvain_all_sorted_", plot_date,".pdf",sep = ""), width = 6, height = 5)
+ggplot(data.frame(all_umap), aes(x = X1, y = X2, colour = as.factor(louvain.dictionary$sorted))) + geom_point(size = 0.4, stroke = 0.1,alpha = 1) + theme_classic() + scale_color_manual(values = mycolors) + theme(legend.title=element_blank())
+dev.off()
+
+
+
+
+features.23x38.2 <- colnames(data.combined.named[,c(1-17)])
+
+data.subset.combined <- data.combined.named
+
+data.subset.combined$sorted <- louvain.dictionary$sorted
+
+#plot_date = "032723"
+
+for(i in 1:length(features.23x38.2)){
+
+  pdf.out.directory <- "./plots/"
+  
+  pdf(paste0(pdf.out.directory,features.23x38.2[[i]],"_violin_23_38All_sorted_" , date, ".pdf",sep = ""), width = 6, height = 2)
+  print(ggplot(data.subset.combined, aes(x=data.subset.combined[,i], y=as.factor(sorted), fill=as.factor(sorted))) +  geom_violin(scale = "width") + theme_classic() + coord_flip() + scale_fill_manual(values = mycolors))
+  dev.off()
+
+}
+
+
+```
+
+
+#Figure 2
+
+```{r}
+
+#Figure 2a, 2b, 2c, 2d
+
+#install packages
+install.packages("ggplot2")
+
+#Load datasets
+PT.reorder <- readRDS("./datasets/PT.reorderv2")
+PT.reorder.intensity <- readRDS("./datasets/PTreorderintensityv1")
+umap_subset_PT <- readRDS("./datsets/PT_UMAP_subsetv1")
+
+#color palette
+mycolors = c("#556A6A", "#AA6123", "#D36321" ,"#CF6E64", "#E69F00",  "#0072B2","#72AFBA", "#22A6E3",  "#0000ff", "#9e7ef7", "#44AFD1" ,"#22A6A2" ,"#60BA5F", "#C0D64B", "#f5718f" ,"#e81248", "#6a2274",  "#C750af", "#D4D277" ,"#9C9A9B" ) 
+
+
+
+
+pdf(paste0(pdf.out.directory,"UMAP_SubLouvain_PT_", plot_date,".pdf",sep = ""), width = 6, height = 5)
+ggplot(data.frame(umap_subset_PT), aes(x = X1, y = X2, colour = as.factor(PT.reorder$reorder))) + geom_point(size = 0.9, stroke = 0.1,alpha = 0.5) + theme_classic() + scale_color_manual(values = mycolors) + theme(legend.title=element_blank())
+dev.off()
+
+
+
+
+reorder.markers <- colnames(PT.reorder.intensity[,c(1:10)])
+
+for(i in 1:length(reorder.markers)){
+
+  
+  pdf.out.directory <- "./plots/"
+
+  
+  
+  pdf(paste0(pdf.out.directory,reorder.markers[[i]],"_UMAP_all_PT_sorted_", date, ".pdf",sep = ""), width = 6, height = 5)
+  print(ggplot(data.frame(umap_subset_PT), aes(x = X1, y = X2, colour = PT.reorder.intensity[,reorder.markers[[i]]])) + geom_point(size = 0.9, stroke = 0.1,alpha = 1) + theme_classic() + scale_color_gradient(low="#D3D3D3", high="red") + theme(legend.title=element_blank()))
+  dev.off()
+  
+  pdf(paste0(pdf.out.directory,reorder.markers[[i]],"_violin_23_38all_PT_sorted_", date, ".pdf",sep = ""), width = 6, height = 2)
+  print(ggplot(PT.reorder.intensity, aes(x=PT.reorder.intensity[,reorder.markers[[i]]], y=PT.reorder.intensity$reorder, fill=as.factor(reorder))) +  geom_violin(scale = "width") + theme_classic() + coord_flip() + scale_fill_manual(values = mycolors))
+  dev.off()
+  
+ 
+}
+
+
+
+```
+
+
+#Figure 4
+```{r}
+
+#Figure 4b, 4c
+
+#Figure 4a comes from Figure 2b
+
+#install packages
+install.packages("ggplot2")
+install.packages("dplyr")
+
+#Load datasets
+PT.reorder <- readRDS("./datasets/PT.reorderv2")
+umap_subset_PT <- readRDS("./datsets/PT_UMAP_subsetv1")
+
+#color palette
+mycolors = c("#556A6A", "#AA6123", "#D36321" ,"#CF6E64", "#E69F00",  "#0072B2","#72AFBA", "#22A6E3",  "#0000ff", "#9e7ef7", "#44AFD1" ,"#22A6A2" ,"#60BA5F", "#C0D64B", "#f5718f" ,"#e81248", "#6a2274",  "#C750af", "#D4D277" ,"#9C9A9B" ) 
+
+
+
+
+State.list <- c("Ref", "Dis","Dis", "Dis", "Dis")
+diagnosis.list <- c("Ref", "Ref","Ref","Ref","Ref", "Dis", "Dis", "Dis", "Dis")
+
+PT.reorder$State <- State.list[match(PT.reorder$Diagnosis, diagnosis.list)]
+PT.reorder$State[is.na(PT.reorder$State)] <- "Dis"
+
+data.PT.embedding <- data.frame(umap_subset_PT)
+
+PT.plots <- PT.reorder[,c(18, 25, 24)]
+PT.plots$UX1 <- data.frame(umap_subset_PT)$X1
+PT.plots$UX2 <- data.frame(umap_subset_PT)$X2
+
+
+disease.PT.sorted <- sample_n(subset(PT.plots, subset = State == "Dis"), 13105)
+ref.PT.sorted <- sample_n(subset(PT.plots, subset = State == "Ref"), 34341)
+
+disease.PT.sorted$reorder <- as.factor(disease.PT.sorted$reorder)
+ref.PT.sorted$reorder <- as.factor(ref.PT.sorted$reorder)
+
+
+
+pdf(paste(pdf.out.directory,"UMAP_PT_state_dis_", date, ".pdf",sep = ""), width = 6, height = 5)
+ggplot(disease.PT.sorted, aes(x = UX1, y = UX2, colour = disease.PT.sorted$reorder)) + geom_point(size = 0.4, stroke = 0.1,alpha = 1.0) + theme_classic() + scale_color_manual(values = c(mycolors))+ theme(legend.title=element_blank())
+dev.off()
+
+pdf(paste(pdf.out.directory,"UMAP_PT_state_ref_", date, ".pdf",sep = ""), width = 6, height = 5)
+ggplot(ref.PT.sorted, aes(x = UX1, y = UX2, colour = ref.PT.sorted$reorder)) + geom_point(size = 0.4, stroke = 0.1,alpha = 1.0) + theme_classic() + scale_color_manual(values = c(mycolors))+ theme(legend.title=element_blank())
+dev.off()
+
+```
+
+#Figure 5
+```{r}
+#install packages
+install.packages("ggplot2")
+
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+
+BiocManager::install(c(
+  "slingshot",
+  "scater",
+  "tradeSeq",
+  "SingleCellExperiment"
+))
+
+#load datasets 
+umap_subset_PT <- readRDS ("./datasets/umap_subset_PTv1")
+data.subset.embedding.PT <- readRDS("./datasets/all_data.subset.embedding.PTv1")
+PT.reorder <- readRDS ("./datasets/PT.reorderv2")
+data.combined.PT <- readRDS( "./datasets/all_data.combined.PTv1") 
+data.subset.embedding.trajectory <- readRDS("./datasets/trajectoryPTv3")
+
+PT.metadata <- readRDS("./datasets/PTmetadatav1")  #For disease/reference separate
+
+
+
+
+data.subset.embedding.trajectory.embedded <- data.subset.embedding.trajectory[,c(1:10)] 
+data.subset.combined.trajectory.embedded <- data.combined.PT[,c(6,8,9,10,11,13,14,15,16,17)] 
+
+sce <- SingleCellExperiment(assays = list(counts = t(data.subset.combined.trajectory.embedded)), reducedDims = list(UMAP = data.subset.embedding.trajectory$UMAP1), metadata = list(louvain = data.subset.embedding.trajectory$reorder))
+
+colLabels(sce) <-  data.subset.embedding.trajectory$reorder
+stats <- perCellQCMetrics(sce)
+
+
+assay(sce, "embedded" ,withDimnames=FALSE) <- t(data.subset.embedding.trajectory.embedded)
+
+
+
+
+
+
+#Slingshot
+
+sce.sling <- slingshot(sce, reducedDim="UMAP")
+
+embedded <- embedCurves(sce.sling, "UMAP")
+embedded <- slingCurves(embedded)[[1]] # only 1 path.
+embedded <- data.frame(embedded$s[embedded$ord,])
+
+date = "04182025"
+
+pdf(paste(pdf.out.directory, "PT_Slingshot_Trajectories_ARS", ".pdf"), width = 7, height = 6)
+plotUMAP(sce.sling, colour_by="slingPseudotime_1") +
+ geom_path(data=embedded, aes(x=X1, y=X2), size=1.2)
+dev.off()
+
+sce.sling2 <- slingshot(sce, cluster=colLabels(sce), reducedDim='UMAP', start.clus = 3)
+pseudo.paths <- slingPseudotime(sce.sling2)
+
+shared.pseudo <- rowMeans(pseudo.paths, na.rm=TRUE)
+
+p4 <- plotUMAP(sce.sling2, colour_by=I(shared.pseudo))
+embedded <- embedCurves(sce.sling2, "UMAP")
+embedded <- slingCurves(embedded)
+for (path in embedded) {
+  embedded <- data.frame(path$s[path$ord,])
+  p4 <- p4 + geom_path(data=embedded, aes(x=X1, y=X2), size=1.2)
+}
+
+pdf(paste(pdf.out.directory,"PT3_Slingshot_multi_Trajectories_" , ".pdf"), width = 7, height =6)
+
+p4
+
+dev.off()
+
+sds <- SlingshotDataSet(sce.sling2)
+
+# Check all the inferred lineages
+sds@lineages
+
+
+
+
+#Pseudotimes
+
+sce.trajectories.list <- list()
+embeddings.list <- list()
+
+sce.trajectories.list[[1]] <- sce.sling2
+embeddings.list[[1]] <- embedded
+
+# Fit model 
+set.seed(6)
+# Assuming `sce.trajectories.list` is a list of trajectory data, now we fit all data at once
+sce.trajectories.list[[1]] <- fitGAM(sce.trajectories.list[[1]], nknots = 4) # Fit model for the entire dataset
+
+features.PT <- c("AQP1", "CD90", "a.sma", "E.Cadherin", "PROM1", "LRP2", "CD68", "UMOD", "IGFBP7", "Cytokeratin8")
+
+# Plot 
+for (j in 1:length(features.PT)) {
+  pdf(paste(pdf.out.directory,"PT3_TradeSeq_expression_Trajectories_", features.PT[[j]], "_", date, ".pdf", sep = ""), width = 6, height = 5)
+  # Adjust the plot to show all data without the state-specific separation
+  print(plotSmoothers(sce.trajectories.list[[1]], counts(sce.trajectories.list[[1]]), gene = features.PT[[j]]) + 
+          ggtitle(paste0(features.PT[[j]], " Expression Trajectories")) + 
+          theme(legend.title=element_blank(), plot.title = element_text(hjust = 0.5)))
+  dev.off()
+}
+
+
+```
+
+#Figure 8
+```{r}
+
+#Figure 8a
+
+#install packages
+install.packages(c(
+  "ggplot2",
+  "dplyr",
+  "reshape2",        # or data.table if you prefer
+  "igraph",
+  "circlize",
+  "corrplot",
+  "RColorBrewer"
+))
+
+# Bioconductor package for rcorr
+if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+BiocManager::install("Hmisc")
+
+#Load datasets
+test_tsne <- readRDS("./datasets/55um_tsnev1")
+data.subset.embedding <- readRDS("./datasets/55um_embeddingsv1")
+
+#Color palettes
+
+cols <- c("#1F77B4FF", "#9EDAE5FF", "#AEC7E8FF","#FF7F0EFF", "#FFBB78FF",  "#F0E442", "#2CA02CFF","#8FDA04FF", "#BCBD22FF", "#C5B0D5FF", "#9467BDFF",  "#6a2274",  "#E377C2FF",  "#C70E7BFF",   "#E84A5FFF", "#F7B6D2FF", "#8C564BFF", "#7F7F7FFF",  "#555555")
+
+cols2 <- c("#1F77B4FF", "#9EDAE5FF","#17BECFFF", "#AEC7E8FF","#FF7F0EFF", "#FFBB78FF", "#FFD700", "#F0E442", "#2CA02CFF", "#98DF8AFF","#8FDA04FF", "#BCBD22FF", "#C5B0D5FF", "#9467BDFF",  "#6a2274",  "#E377C2FF",  "#C70E7BFF",   "#E84A5FFF", "#FF9896FF", "#F7B6D2FF", "#C49C94FF", "#8C564BFF", "#7F7F7FFF", "#C7C7C7FF", "#555555")
+
+mypalette <- cols
+mypalette2 <- cols2
+
+
+
+
+#add label to tSNE plot
+cluster_centroids <- data.frame(test_tsne$Y) %>%
+  mutate(cluster = data.subset.embedding$Louvain) %>%
+  group_by(cluster) %>%
+  summarise(X1 = mean(X1), X2 = mean(X2))
+
+
+ggplot(data.frame(test_tsne$Y), aes(x = X1, y = X2, colour = data.subset.embedding$Biopsy))+
+  geom_point(size = 0.5, stroke = 0.1,alpha = 0.5) + theme_classic()+
+  scale_color_manual( values = mypalette )+
+  theme(axis.title = element_text(size = 16),axis.text = element_text(size = 15),
+        legend.text = element_text(size = 15),legend.title = element_text(size = 16))+
+  guides(color = guide_legend(override.aes = list(shape = 15, size = 6)))
+
+
+#plot with labels
+
+pdf(paste(pdf.out.directory,"tSNE_55um_labelled_09062024.pdf",sep = ""), width = 12, height = 8)
+
+ggplot(data.frame(test_tsne$Y), aes(x = X1, y = X2, colour = data.subset.embedding$Louvain)) + geom_point(size = 1.0, stroke = 0.1, alpha = 1.0) +
+  geom_text(data = cluster_centroids, aes(x = X1, y = X2, label = as.factor(cluster)), size = 8, fontface = "bold", inherit.aes = FALSE) +
+  theme_classic() +
+  scale_color_manual(values = mypalette) +
+  theme(axis.title = element_text(size = 16),
+        axis.text = element_text(size = 15),
+        legend.text = element_text(size = 15),
+        legend.title = element_text(size = 16)) +
+  guides(color = guide_legend(override.aes = list(shape = 15, size = 6)))
+
+dev.off()
+
+
+
+#Figure 8b
+data.named.stackedbar <- data.subset.embedding[,c(1:26)]
+
+celltype.classes <- c("Vessel", "Glomeruli","Fibroblast", "Endo1", "Endo2","PT1", "PT2", "PT3", "PT4", "PT5", "PT6", "PT7", "PT8 - THY1+", "PT9 - INJURY", "PT10 - PROM1+", "TAL1", "TAL.2", "Distal1", "Distal2", "Tcells", "Mixed" , "Myeloid", "Undef1", "Undef2", "Undef3")
+
+stackedbar.colnames <- celltype.classes
+
+data.size <- dim(data.named.stackedbar)
+
+mat <- matrix(nrow = length(neighborhoods), ncol = data.size[2]-1)
+mat [is.na(mat)] <- 0
+
+for(i in 1:length(neighborhoods)) {
+  
+data.named.neighborhood <- subset(data.named.stackedbar, data.named.stackedbar$Louvain == neighborhoods[[i]])
+
+
+
+data.size <- dim(data.named.neighborhood)
+
+#pb = txtProgressBar(min = 0, max = data.size[1], initial = 0, style = 3) 
+
+
+
+  for(j in 1:(data.size[2]-1)) {
+    for(k in 1:data.size[1]) {
+      mat[i,j] <- mat[i,j] + data.named.neighborhood[k,j]
+    }
+  } 
+
+for(l in 1:(data.size[2]-1)) {
+  
+  mat[i,l] <- mat[i,l]/data.size[1]
+  
+}
+  
+
+}
+#close(pb)
+
+saveRDS(data.named.stackedbar, "./datasets/data.named.stackedbarv2")
+saveRDS(data.named.neighborhood, "./datasets/data.named.neighborhoodv2")
+
+data.named.stackedbar <- readRDS ("./datasets/data.named.stackedbarv1")
+data.named.neighborhood <- readRDS ("./datasets/data.named.neighborhoodv1")
+
+mat <- as.data.frame(mat)
+colnames(mat) <- stackedbar.colnames
+neighborhoods <- as.factor(neighborhoods)
+mat <- cbind(mat, neighborhoods)
+mat <- melt(mat)
+
+#Dot Plots for types of interest 
+
+
+mat.subset <- subset(mat, subset = variable == "Fibroblast" | variable == "PT8 - THY1+" | variable == "PT9 - INJURY" | variable == "PT10 - PROM1+" | variable == "Tcells" | variable == "Myeloid" )
+
+#dot plot showing cells in each niche
+
+pdf(paste(pdf.out.directory,"CellCount_DotPlot_Large_Simple_09032024.pdf",sep = ""), width = 10, height =10)
+ggplot(mat.subset, aes(x = variable, y = value, color = neighborhoods)) +
+  geom_point(position = position_dodge(width = 0.5), size = 3) +  # Increase size
+  theme(axis.text.x = element_text(size = 17, angle = 90, hjust = 1),
+        axis.text.y = element_text(size = 17, hjust = 1)) +
+  scale_color_manual(values = mypalette) +
+  guides(color = guide_legend(override.aes = list(size =6)))  # Increase legend size
+dev.off()
+
+
+#Figure 8c
+
+pdf(paste(pdf.out.directory,"Clusters_55um_StackedBar_09032024.pdf",sep = ""), width = 14, height =8)
+ggplot(mat, aes(fill = variable, x = neighborhoods, y = value)) + 
+  geom_bar(position="fill", stat="identity", colour = "black") + scale_fill_manual(values = mypalette2) + theme_minimal()
+dev.off()
+
+#Figure 8d
+
+#Chord plot
+install.packages("circlize")
+
+library(dplyr)
+library(igraph)
+library(circlize)
+
+# Initialize an empty adjacency matrix for the combined data
+combined.adj.mat <- NULL
+
+# List of column names to iterate over
+columns_of_interest <- c("Fibroblast", "PT8THY1", "PT9INJURY", "PT10PROM1", "Tcells", "Myeloid")
+
+# Loop through each column and aggregate data into a single adjacency matrix
+for(col in columns_of_interest) {
+  
+  # Subset data
+  subset.data <- subset(data.chord, subset = data.chord[[col]] > 0)
+  subset.data <- sample_n(subset.data, 10000)
+  
+  # Calculate adjacency matrix for the current subset
+  data.size <- dim(subset.data)
+  adj.mat <- matrix(nrow = data.size[2], ncol = data.size[2])
+  adj.mat[is.na(adj.mat)] <- 0
+  
+  for(i in 1:data.size[1]) {
+    for(j in 1:data.size[2]) {
+      for(k in 1:data.size[2]) {
+        adj.mat[j,k] <- adj.mat[j,k] + subset.data[i,j] * subset.data[i,k]
+      }
+    }
+  }
+  
+  # Combine adjacency matrices (sum them)
+  if (is.null(combined.adj.mat)) {
+    combined.adj.mat <- adj.mat
+  } else {
+    combined.adj.mat <- combined.adj.mat + adj.mat
+  }
+}
+
+# Create and simplify the graph from the combined adjacency matrix
+graph.adj <- graph_from_adjacency_matrix(combined.adj.mat, weighted = TRUE)
+graph.adj <- simplify(graph.adj, edge.attr.comb = "sum")
+graph.adj.undirected <- as.undirected(graph.adj)
+E(graph.adj.undirected)$width <- 1 + E(graph.adj.undirected)$weight / 10000
+V(graph.adj.undirected)$label <- NA
+
+
+# Set row and column names of the adjacency matrix
+rownames(combined.adj.mat) <- c("Fibroblast", "PT8THY1", "PT9INJURY", "PT10PROM1", "Tcells", "Myeloid")
+colnames(combined.adj.mat) <- c("Fibroblast", "PT8THY1", "PT9INJURY", "PT10PROM1", "Tcells", "Myeloid")
+
+
+# Generate Chord Diagram with Labels
+# Clear previous circos plot
+circos.clear()
+
+# Define your color palette
+grid.col <- c(
+  Fibroblast = "#17BECFFF",       # Color for Fibroblast
+  PT8THY1 = "#C5B0D5FF",        # Color for PT8THY1
+  PT9INJURY = "#9467BDFF",      # Color for PT9INJURY
+  PT10PROM1 = "#6a2274",     # Color for PT10PROM1
+  Tcells =  "#F7B6D2FF",        # Color for Tcells
+  Myeloid = "#8C564BFF"         # Color for Myeloid
+)
+
+
+# Set circos parameters
+circos.par(start.degree = 90, gap.degree = 4, track.margin = c(-0.1, 0.1), points.overflow.warning = FALSE)
+par(mar = rep(0, 4))
+
+# Check that the matrix has no missing values and is properly formatted
+if (all(!is.na(combined.adj.mat))) {
+ 
+   # Generate Chord Diagram
+  pdf("combined_labelled_chorddiagram_09042024.pdf", width = 5, height = 9)
+  chordDiagram(
+    x = as.matrix(combined.adj.mat), 
+    directional = 2,
+    link.sort = TRUE, 
+    link.largest.ontop = TRUE,
+    symmetric = TRUE,
+    self.link = 2,
+    annotationTrack = c("grid", "name"),  # Add "name" for labels
+    annotationTrackHeight =c(0.03, 0.01),
+    grid.col = grid.col, #apply colors above
+    transparency = 0.3
+  )
+  dev.off()
+} else {
+  stop("The adjacency matrix contains missing values.")
+}
+
+#Correlation Plot
+
+celltype.classes.trimmed <- c("Fibroblast", "PT8 - THY1+", "PT9 - INJURY", "PT10 - PROM1+",  "Tcells", "Myeloid")
+
+
+# Combine all data into one dataset
+data.combined.all <- do.call(rbind, lapply(state.list, function(state) {
+  data.combined <- subset(data.corr, State == state)
+  data.rename <- data.combined[,c(1:6)]
+  colnames(data.rename) <- celltype.classes.trimmed
+  data.rename
+}))
+
+# Calculate correlations for the combined data
+data.rcor.all <- rcorr(as.matrix(data.combined.all))
+data.cor.all <- cor(as.matrix(data.combined.all))
+res1.all <- cor.mtest(data.combined.all, conf.level = .95)
+colors = brewer.pal(n=10, name = "RdYlGn")
+
+# Create a single correlation plot without labels
+pdf(paste0(pdf.out.directory,"Corr_plot_simple_combined_09032024.pdf"), width = 8, height = 6)
+corrplot(data.cor.all, type = "upper", p.mat = res1.all$p, sig.level = 0.05, insig = "blank", diag = FALSE, col = colors, tl.pos='n')
+dev.off()
+
+# Create a single correlation plot with labels
+pdf(paste0(pdf.out.directory,"Corr_plot_simple_labelled_combined_09032024.pdf"), width = 8, height = 6)
+corrplot.mixed(data.cor.all, tl.col = "black", sig.level = 0.05, insig = "blank", p.mat = res1.all$p, upper.col = colors, lower.col = colors)
+dev.off()
+
+
+```
+
