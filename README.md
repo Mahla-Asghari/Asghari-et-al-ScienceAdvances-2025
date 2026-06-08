@@ -35,7 +35,7 @@ These findings were validated across multiple platforms (CODEX, spatial transcri
 This repository contains scripts to reproduce the figures from the paper. The scripts load pre-processed data objects and generate plots. 
 
 📦 Data Availability
-The Link to the objects required to run the scripts are available at read.me files in each folder
+The link to the objects required to run the scripts are available at read.me files in each folder
 
 
 
