@@ -62,23 +62,30 @@ The scripts utilize preprocessed data objects to generate publication figures an
 - Differential gene expression analysis
 - Spatial neighborhood analysis
 - Pathway enrichment analysis
+- Trajectory inference and pseudotime analysis
+- Cell-state transition analysis
+- Trajectory-based differential gene expression analysis
 - Statistical analysis and hypothesis testing
 - Publication-quality data visualization in R
 
 ## 🛠️ Software and Dependencies
 
-The computational workflows were implemented in R.
+The computational workflows were implemented in R using the following packages:
 
 | R Package | Application |
 |-----------|-------------|
 | Seurat | Spatial and single-cell transcriptomics analysis |
+| SingleCellExperiment | Single-cell data representation and management |
+| slingshot | Trajectory inference and pseudotime analysis |
+| TSCAN | Cell-state trajectory inference and pseudotime ordering |
+| tradeSeq | Trajectory-based differential gene expression analysis |
 | FastPG | Cell clustering |
-| igraph | Graph-based Louvain clustering |
-| Rtsne | Dimensionality reduction |
+| igraph | Graph-based analysis and Louvain clustering |
+| Rtsne | Dimensionality reduction using t-SNE |
 | corrplot | Correlation analysis and visualization |
 | circlize | Visualization of spatial cell-type associations |
 | ggplot2 | Statistical and publication-quality data visualization |
-| dplyr | Data manipulation and transformation |
+| dplyr | Data manipulation, transformation, and summarization |
 
 ## 📦 Data Availability
 
